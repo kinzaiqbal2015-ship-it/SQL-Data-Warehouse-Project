@@ -1,0 +1,150 @@
+-- This script creates a stored procedure to load raw data
+-- from CRM and ERP CSV files into Bronze Layer tables
+-- using BULK INSERT.
+-- It also includes execution time tracking and error handling.
+
+--LOADING DATA INSIDE TABLES
+
+CREATE OR ALTER PROCEDURE bronze.load_bronze AS 
+BEGIN
+DECLARE @START_TIME DATETIME, @END_TIME DATETIME, @BATCH_START_TIME DATETIME, @BATCH_END_TIME DATETIME;
+BEGIN TRY
+SET @BATCH_START_TIME = GETDATE();
+	PRINT '===============================================';
+	PRINT 'loading bronze layer';
+	PRINT '===============================================';
+
+	PRINT '-----------------------------------------------';
+	PRINT 'loading CRM tables';
+	PRINT '-----------------------------------------------';
+
+  SET @START_TIME = GETDATE ();
+	PRINT '>>truncating bronze.crm_cust_info';
+	TRUNCATE TABLE bronze.crm_cust_info;
+	PRINT '>>inserting data into bronze.crm_cust_info';
+	BULK INSERT bronze.crm_cust_info
+	from 'C:\Users\Dell\Downloads\bronze_crm_csv\bronze.crm_cust_info.csv'
+	WITH (
+	FIRSTROW = 2,
+	FIELDTERMINATOR =',',
+	TABLOCK
+	);
+	
+  SET @END_TIME = GETDATE();
+	PRINT '>>load duration: ' + CAST (DATEDIFF(SECOND,@START_TIME, @END_TIME) AS NVARCHAR) + ' seconds';
+	PRINT'-----------'
+
+	SELECT *
+	FROM bronze.crm_cust_info;
+	
+	SET @START_TIME = GETDATE();
+	PRINT '>>truncating bronze.crm_prd_info';
+	TRUNCATE TABLE bronze.crm_prd_info;
+	PRINT '>>inserting data into bronze.crm_prd_info';
+	BULK INSERT bronze.crm_prd_info
+	FROM 'C:\Users\Dell\Downloads\bronze_crm_csv\bronze.crm_prd_info.CSV'
+	WITH (
+	FIRSTROW = 2,
+	FIELDTERMINATOR = ',',
+	TABLOCK
+	);
+	
+  SET @END_TIME = GETDATE();
+	PRINT'>>load duration: ' + CAST (DATEDIFF(SECOND,@START_TIME, @END_TIME) AS NVARCHAR) + ' seconds';
+	PRINT'--------'
+	
+	SELECT *
+	FROM bronze.crm_prd_info;
+	
+	SET @START_TIME = GETDATE();
+	PRINT '>>truncating bronze.crm_sales_details';
+	TRUNCATE TABLE bronze.crm_sales_details;
+	PRINT '>>inserting data into bronze.crm_sales_details';
+	BULK INSERT bronze.crm_sales_details
+	FROM 'C:\Users\Dell\Downloads\bronze_crm_csv\bronze.crm_sales_details.csv'
+	WITH (
+	FIRSTROW = 2,
+	FIELDTERMINATOR = ',',
+	TABLOCK
+	);
+	
+	SET @END_TIME = GETDATE();
+	PRINT'>>load duration: ' + CAST (DATEDIFF(SECOND,@START_TIME, @END_TIME) AS NVARCHAR) + ' seconds';
+	PRINT'--------'
+
+	SELECT *
+	FROM bronze.crm_sales_details;
+
+	SET @START_TIME = GETDATE();
+	PRINT '>>truncating bronze.erp_loc_a101';
+	TRUNCATE TABLE bronze.erp_loc_a101;
+	PRINT '>>inserting data into bronze.erp_loc_a101';
+	BULK INSERT bronze.erp_loc_a101
+	FROM 'C:\Users\Dell\Downloads\bronze_erp_csv\loc_a101.csv'
+	with (
+	FIRSTROW = 2,
+	FIELDTERMINATOR = ',',
+	TABLOCK
+	);
+	
+  SET @END_TIME = GETDATE();
+	PRINT'>>load duration: ' + CAST (DATEDIFF(SECOND,@START_TIME, @END_TIME) AS NVARCHAR) + ' seconds';
+	PRINT'--------'
+	
+	SELECT *
+	FROM bronze.erp_loc_a101;
+
+	SET @START_TIME = GETDATE();
+	PRINT '>>truncating bronze.erp_cust_az12';
+	TRUNCATE TABLE bronze.erp_cust_az12;
+	PRINT '>>inserting data into bronze.erp_cust_az12';
+	BULK INSERT bronze.erp_cust_az12
+	FROM 'C:\Users\Dell\Downloads\bronze_erp_csv\cust_az12.csv'
+	WITH(
+	FIRSTROW = 2,
+	FIELDTERMINATOR = ',',
+	TABLOCK
+	);
+	
+  SET @END_TIME = GETDATE();
+	PRINT'>>load duration: ' + CAST (DATEDIFF(SECOND,@START_TIME, @END_TIME) AS NVARCHAR) + ' seconds';
+	PRINT'--------'
+
+	SELECT *
+	FROM bronze.erp_cust_az12;
+
+	SET @START_TIME = GETDATE();
+	PRINT '>>truncating bronze.erp_px_cat_g1v2';
+	TRUNCATE TABLE bronze.erp_px_cat_g1v2;
+	PRINT '>>inserting data into bronze.erp_px_cat_g1v2';
+	BULK INSERT bronze.erp_px_cat_g1v2
+	FROM 'C:\Users\Dell\Downloads\bronze_erp_csv\px_cat_g1v2.csv'
+	WITH (
+	FIRSTROW = 2,
+	FIELDTERMINATOR = ',',
+	TABLOCK
+	);
+	
+  SET @END_TIME = GETDATE();
+	PRINT'>>load duration: ' + CAST (DATEDIFF(SECOND,@START_TIME, @END_TIME) AS NVARCHAR) + ' seconds';
+	PRINT'--------'
+	
+	SET @BATCH_END_TIME = GETDATE();
+	PRINT '============================================'
+	PRINT 'loading bronze layer is completed';
+	PRINT ' - total load duration: ' + CAST (DATEDIFF(SECOND,@BATCH_START_TIME, @BATCH_END_TIME) AS NVARCHAR) + ' seconds';
+	PRINT '============================================'
+
+	SELECT *
+	FROM bronze.erp_px_cat_g1v2;
+
+	END TRY
+	BEGIN CATCH
+	PRINT '==============================================='
+	PRINT 'error occurred during loading bronze layer';
+	PRINT 'error message' + ERROR_MESSAGE();
+	PRINT 'error number' +  CAST(ERROR_NUMBER() AS NVARCHAR(10));
+	PRINT 'error state' +  CAST(ERROR_STATE() AS NVARCHAR(10));
+	PRINT '==============================================='
+	END CATCH
+END;
